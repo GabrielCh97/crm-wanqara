@@ -1,0 +1,95 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+/* Wanqara Design System tokens (project/tokens.css). Light theme only, as the DS ships today. */
+@theme {
+    --font-sans: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+
+    --color-primary-50: #e6ecff;
+    --color-primary-100: #bfceff;
+    --color-primary-200: #99b1ff;
+    --color-primary-300: #7394ff;
+    --color-primary-400: #4c76ff;
+    --color-primary-500: #003cff;
+    --color-primary-600: #0033d9;
+    --color-primary-700: #002ab2;
+    --color-primary-800: #00218c;
+    --color-primary-900: #001866;
+    --color-primary-gradient: #011862;
+
+    --color-ink: #2a3547; /* --text-primary */
+    /* --text-secondary #7c8fac is 3.3:1 on white: icons, placeholders and 18px+ text only. */
+    --color-ink-muted: #7c8fac;
+    /* Darker step for small secondary text so it reaches 4.5:1 (not in the DS yet). */
+    --color-ink-soft: #5a6a85;
+
+    --color-surface-muted: #f2f6fa;
+    --color-surface-muted-2: #eaeff4;
+    --color-surface-hover: #f6f9fc;
+    --color-surface-selected: #e8e9fe;
+    --color-surface-table-header: #f1f1f1;
+
+    --color-line: #e5e7eb; /* --border-color */
+    --color-line-input: #ccd2da; /* --border-input */
+
+    --color-info: #539bff;
+    --color-success: #05b187;
+    --color-warning: #ffae1f;
+    --color-error: #fa896b;
+    --color-light-info: #ebf3fe;
+    --color-light-success: #e6fffa;
+    --color-light-warning: #fef5e5;
+    --color-light-error: #fdede8;
+    /* Semantic fills above fail 4.5:1 as text; these are the text-safe pairs. */
+    --color-error-ink: #b91c1c; /* --red-700 */
+    --color-success-ink: #15803d; /* --green-700 */
+    --color-warning-ink: #9a5b00;
+    --color-danger: #dc2626; /* --red-600, destructive fills */
+
+    --radius-sm: 3.5px;
+    --radius-md: 7px; /* --radius: buttons, fields, cards */
+    --radius-lg: 14px;
+
+    --shadow-card:
+        rgb(145 158 171 / 30%) 0 0 2px 0,
+        rgb(145 158 171 / 12%) 0 12px 24px -4px;
+    --shadow-hover: rgb(0 0 0 / 5%) 0 9px 17.5px;
+    --shadow-primary: rgb(0 60 255 / 30%) 0 12px 14px 0;
+}
+
+@layer base {
+    html {
+        @apply bg-surface-muted text-sm text-ink antialiased;
+    }
+
+    *,
+    ::before,
+    ::after {
+        @apply border-line;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-primary-500;
+    }
+
+    button:not(:disabled),
+    [role='button'],
+    summary {
+        cursor: pointer;
+    }
+
+    dialog::backdrop {
+        background: rgb(17 24 39 / 45%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}
