@@ -2,6 +2,11 @@
 
 namespace App\Messaging;
 
+/**
+ * Un evento normalizado. "contact" y "content" no se guardan en channel_events: alimentan el lead y el chat.
+ *
+ * content: lista de partes del mensaje, cada una {type, body, media}; media = {id|url, mime?, name?}.
+ */
 final class EventItem
 {
     /**
@@ -9,9 +14,11 @@ final class EventItem
      *
      * @param  array<mixed>  $payload
      * @param  array{source?: mixed, ad_id?: mixed, ref?: mixed, ctwa_clid?: mixed}  $referral
-     * @return array{channel: string, kind: string, external_id: string, account_id: ?string, sender_id: ?string, status: ?string, source: ?string, ad_id: ?string, ref: ?string, ctwa_clid: ?string, payload: array<mixed>}|null
+     * @param  array{name?: mixed, phone?: mixed}  $contact
+     * @param  list<array{type: string, body?: ?string, media?: ?array<string, ?string>}>  $content
+     * @return array{channel: string, kind: string, external_id: string, account_id: ?string, sender_id: ?string, status: ?string, source: ?string, ad_id: ?string, ref: ?string, ctwa_clid: ?string, payload: array<mixed>, contact: array{name: ?string, phone: ?string}, content: list<array{type: string, body?: ?string, media?: ?array<string, ?string>}>}|null
      */
-    public static function make(string $channel, string $kind, mixed $externalId, mixed $account, mixed $sender, mixed $status, array $payload, array $referral = []): ?array
+    public static function make(string $channel, string $kind, mixed $externalId, mixed $account, mixed $sender, mixed $status, array $payload, array $referral = [], array $contact = [], array $content = []): ?array
     {
         $text = fn (mixed $v): ?string => is_scalar($v) && (string) $v !== '' ? (string) $v : null;
 
@@ -31,6 +38,8 @@ final class EventItem
             'ref' => $text($referral['ref'] ?? null),
             'ctwa_clid' => $text($referral['ctwa_clid'] ?? null),
             'payload' => $payload,
+            'contact' => ['name' => $text($contact['name'] ?? null), 'phone' => $text($contact['phone'] ?? null)],
+            'content' => $content,
         ];
     }
 }

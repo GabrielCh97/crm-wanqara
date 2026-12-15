@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Pipeline;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -46,6 +47,10 @@ class HandleInertiaRequests extends Middleware
                 'can' => fn () => collect(RolesAndPermissionsSeeder::permissions())
                     ->mapWithKeys(fn (string $permission) => [$permission => (bool) $request->user()?->can($permission)]),
             ],
+            // Submenú de Ventas: los pipelines que su rol le deja ver.
+            'pipelines' => fn () => $request->user()?->can('leads.view')
+                ? Pipeline::visibleTo($request->user())->orderBy('position')->orderBy('id')->get(['id', 'name'])
+                : [],
         ];
     }
 }

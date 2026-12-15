@@ -31,6 +31,7 @@ return [
     'meta' => [
         'verify_token' => env('META_VERIFY_TOKEN'),
         'app_secret' => env('META_APP_SECRET'),
+        'graph_version' => env('META_GRAPH_VERSION', 'v23.0'),
     ],
 
     'tiktok' => [

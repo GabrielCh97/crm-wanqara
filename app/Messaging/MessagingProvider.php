@@ -2,6 +2,8 @@
 
 namespace App\Messaging;
 
+use App\Models\Channel;
+use App\Models\Message;
 use App\Models\ProviderSetting;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -31,4 +33,15 @@ interface MessagingProvider
     public function credentialRules(): array;
 
     public function scopeEvents(Builder $query, string $channel): void;
+
+    /** Envía un mensaje saliente ya guardado y devuelve su id en el proveedor. Lanza excepción si falla. */
+    public function send(Channel $channel, Message $message): string;
+
+    /**
+     * Descarga un adjunto recibido.
+     *
+     * @param  array<string, ?string>  $media  {id|url, mime?, name?}
+     * @return array{0: string, 1: ?string} contenido y tipo MIME
+     */
+    public function downloadMedia(Channel $channel, array $media): array;
 }

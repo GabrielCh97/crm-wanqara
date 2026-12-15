@@ -7,6 +7,7 @@ import {
     LayoutGrid,
     LogOut,
     Menu,
+    MessagesSquare,
     ShieldCheck,
     SquareKanban,
     UserRound,
@@ -25,8 +26,12 @@ import {
 } from '@/components/BrandIcons';
 import { initials, roleLabels } from '@/lib/ui';
 import { dashboard, logout } from '@/routes';
+import { index as chatIndex } from '@/routes/chat';
 import { show as integration } from '@/routes/integrations';
-import { index as pipelinesIndex } from '@/routes/pipelines';
+import {
+    index as pipelinesIndex,
+    show as pipelineShow,
+} from '@/routes/pipelines';
 import { edit as profileEdit } from '@/routes/profile';
 import { index as rolesIndex } from '@/routes/roles';
 import { edit as securityEdit } from '@/routes/security';
@@ -53,6 +58,17 @@ const sections: { header: string; items: NavItem[] }[] = [
     },
     {
         header: 'Ventas',
+        items: [
+            {
+                label: 'Chat',
+                href: chatIndex(),
+                icon: MessagesSquare,
+                can: 'leads.view',
+            },
+        ],
+    },
+    {
+        header: 'Pipelines',
         items: [
             {
                 label: 'Pipelines',
@@ -118,11 +134,27 @@ const sections: { header: string; items: NavItem[] }[] = [
 ];
 
 // Oculta lo que el usuario no puede abrir y las secciones vacías.
+// Un enlace por pipeline visible; sin ninguno queda "Pipelines" (muestra el aviso vacío).
+const pipelineItems = computed<NavItem[]>(() => {
+    const pipelines = page.props.pipelines as { id: number; name: string }[];
+
+    return pipelines.length
+        ? pipelines.map((p) => ({
+              label: p.name,
+              href: pipelineShow(p.id),
+              icon: SquareKanban,
+          }))
+        : sections[2].items;
+});
+
 const visibleSections = computed(() =>
     sections
         .map((s) => ({
             ...s,
-            items: s.items.filter((i) => !i.can || page.props.auth.can[i.can]),
+            items: (s.header === 'Pipelines'
+                ? pipelineItems.value
+                : s.items
+            ).filter((i) => !i.can || page.props.auth.can[i.can]),
         }))
         .filter((s) => s.items.length),
 );

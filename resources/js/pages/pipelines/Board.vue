@@ -1,26 +1,24 @@
 <script setup lang="ts">
 import { router, useForm, usePage } from '@inertiajs/vue3';
-import { Phone, Plus, Settings, SquareKanban, Trash2 } from '@lucide/vue';
-import type { Component } from 'vue';
-import { computed, ref } from 'vue';
 import {
-    InstagramIcon,
-    MessengerIcon,
-    TikTokIcon,
-    WhatsAppIcon,
-} from '@/components/BrandIcons';
+    Pencil,
+    Phone,
+    Plus,
+    Settings,
+    SquareKanban,
+    Trash2,
+} from '@lucide/vue';
+import { computed, ref } from 'vue';
+import { channelIcons } from '@/components/BrandIcons';
 import Button from '@/components/Button.vue';
 import Card from '@/components/Card.vue';
 import Field from '@/components/Field.vue';
 import Modal from '@/components/Modal.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { channelLabels, initials, inputClass, stageColors } from '@/lib/ui';
+import { show as chat } from '@/routes/chat';
 import { destroy, store, update } from '@/routes/leads';
-import {
-    edit as settings,
-    show,
-    store as storePipeline,
-} from '@/routes/pipelines';
+import { edit as settings, store as storePipeline } from '@/routes/pipelines';
 
 type Lead = {
     id: number;
@@ -58,20 +56,24 @@ const can = (
         | 'pipeline_settings.create',
 ) => page.props.auth.can[permission] ?? false;
 
-const channelIcons: Record<string, Component> = {
-    whatsapp: WhatsAppIcon,
-    messenger: MessengerIcon,
-    instagram: InstagramIcon,
-    tiktok: TikTokIcon,
-};
-
-const leadLabel = (lead: Lead) => lead.name || lead.phone || 'Sin nombre';
+// Messenger, Instagram y TikTok no envían nombre ni teléfono en el webhook.
+const leadLabel = (lead: Lead) =>
+    lead.name ||
+    lead.phone ||
+    (lead.channel
+        ? `Contacto de ${channelLabels[lead.channel]}`
+        : 'Sin nombre');
 const total = computed(() =>
     props.stages.reduce((sum, s) => sum + s.leads.length, 0),
 );
 
-function switchPipeline(event: Event): void {
-    router.visit(show(Number((event.target as HTMLSelectElement).value)));
+// Los leads con canal abren su chat; los manuales, el formulario.
+function openLead(lead: Lead): void {
+    if (lead.channel) {
+        router.visit(chat(lead.id));
+    } else {
+        openForm(lead);
+    }
 }
 
 // --- Arrastrar entre columnas (el modal ofrece la misma acción con teclado) ---
@@ -175,20 +177,6 @@ function openPipelineForm(): void {
                 : undefined
         "
     >
-        <label v-if="pipelines.length > 1" class="sr-only" for="pipeline-switch"
-            >Pipeline</label
-        >
-        <select
-            v-if="pipelines.length > 1"
-            id="pipeline-switch"
-            :value="pipeline?.id"
-            :class="[inputClass, 'w-48']"
-            @change="switchPipeline"
-        >
-            <option v-for="p in pipelines" :key="p.id" :value="p.id">
-                {{ p.name }}
-            </option>
-        </select>
         <Button
             v-if="pipeline && can('pipeline_settings.view')"
             :href="settings(pipeline.id)"
@@ -269,7 +257,11 @@ function openPipelineForm(): void {
             <ul
                 class="flex min-h-16 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2"
             >
-                <li v-for="lead in stage.leads" :key="lead.id">
+                <li
+                    v-for="lead in stage.leads"
+                    :key="lead.id"
+                    class="group relative"
+                >
                     <button
                         type="button"
                         :draggable="can('leads.edit')"
@@ -281,7 +273,7 @@ function openPipelineForm(): void {
                                 'opacity-50',
                         ]"
                         :aria-label="`${leadLabel(lead)}${lead.assignee ? `, asignado a ${lead.assignee}` : ', sin asignar'}`"
-                        @click="openForm(lead)"
+                        @click="openLead(lead)"
                         @dragstart="dragging = lead"
                         @dragend="dragging = null"
                     >
@@ -317,6 +309,15 @@ function openPipelineForm(): void {
                                 >{{ initials(lead.assignee) }}</span
                             >
                         </span>
+                    </button>
+                    <button
+                        v-if="lead.channel"
+                        type="button"
+                        class="absolute right-10 bottom-1.5 flex size-8 items-center justify-center rounded-md text-ink-muted opacity-0 group-hover:opacity-100 hover:bg-surface-muted hover:text-ink focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-primary-100 focus-visible:outline-none"
+                        :aria-label="`Editar ${leadLabel(lead)}`"
+                        @click="openForm(lead)"
+                    >
+                        <Pencil class="size-4" aria-hidden="true" />
                     </button>
                 </li>
                 <li

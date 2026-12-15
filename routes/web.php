@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Chat\ChatController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Integrations\IntegrationController;
 use App\Http\Controllers\Pipelines\LeadController;
@@ -12,8 +13,19 @@ use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
 
+// Meta descarga de aquí lo que enviamos por Messenger/Instagram: sin sesión, con firma que vence en 1 h.
+Route::get('media/{message}', [ChatController::class, 'publicMedia'])->middleware('signed')->name('messages.media.public');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    // Chat: quién ve y quién responde lo deciden LeadPolicy (view / update).
+    Route::middleware('permission:leads.view')->group(function () {
+        Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
+        Route::get('chat/{lead}', [ChatController::class, 'show'])->name('chat.show');
+        Route::post('chat/{lead}/messages', [ChatController::class, 'store'])->name('chat.messages.store');
+        Route::get('messages/{message}/media', [ChatController::class, 'media'])->name('messages.media');
+    });
 
     // El permiso depende del canal (whatsapp.view, tiktok.edit...); lo revisa el controlador.
     Route::get('integrations/{type}', [IntegrationController::class, 'show'])

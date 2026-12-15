@@ -2,9 +2,12 @@
 
 namespace App\Messaging;
 
+use App\Models\Channel;
+use App\Models\Message;
 use App\Models\ProviderSetting;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
 /** TikTok Business Messaging: sin handshake GET; firma "TikTok-Signature: t=...,s=...". */
@@ -87,8 +90,31 @@ class TikTokProvider implements MessagingProvider
         ] : [];
 
         return array_values(array_filter([
-            EventItem::make('tiktok', $kind, $id, $payload['user_openid'] ?? null, $content['from_user']['id'] ?? null, null, $payload, $referral),
+            EventItem::make('tiktok', $kind, $id, $payload['user_openid'] ?? null, $content['from_user']['id'] ?? null, null, $payload, $referral, content: $kind === 'message' ? self::content($content) : []),
         ]));
+    }
+
+    /**
+     * shortcut: solo texto; adjuntos de TikTok quedan como "no soportado" hasta tener payloads reales para mapearlos.
+     *
+     * @param  array<mixed>  $content
+     * @return list<array{type: string, body?: ?string}>
+     */
+    private static function content(array $content): array
+    {
+        $text = $content['text']['body'] ?? $content['text'] ?? null;
+
+        return [is_string($text) ? ['type' => 'text', 'body' => $text] : ['type' => 'unsupported']];
+    }
+
+    public function send(Channel $channel, Message $message): string
+    {
+        throw new RuntimeException('Responder por TikTok aún no está disponible.');
+    }
+
+    public function downloadMedia(Channel $channel, array $media): array
+    {
+        throw new RuntimeException('Los adjuntos de TikTok aún no están disponibles.');
     }
 
     public function credentialRules(): array
