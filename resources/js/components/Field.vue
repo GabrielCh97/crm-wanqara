@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Label + control + hint/error. The control gets `id`, `aria-invalid` and `aria-describedby` from the slot props.
+// Label + control + ayuda/error; el control recibe id y aria-* por el slot.
 const props = defineProps<{
     id: string;
     label: string;

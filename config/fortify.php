@@ -116,7 +116,7 @@ return [
 
     'limiters' => [
         'login' => 'login',
-        'two-factor' => 'two-factor',
+        // 'two-factor' => 'two-factor',
         'passkeys' => 'passkeys',
     ],
 
@@ -161,15 +161,14 @@ return [
     */
 
     'features' => [
-        // Public sign-up is off: admins create accounts from Usuarios.
+        // Sin registro público: el admin crea las cuentas en Usuarios.
         Features::resetPasswords(),
         Features::emailVerification(),
-        // confirmPassword off by product decision: Seguridad must not ask for the password again.
-        Features::twoFactorAuthentication([
+        /*Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => false,
-        ]),
-        // Passkeys off by product decision: login is email + password (+ optional 2FA) only.
+        ]),*/
+        // Sin passkeys ni 2FA: acceso solo con correo y contraseña.
     ],
 
 ];

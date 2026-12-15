@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 import { Pencil, Plus, Trash2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import Badge from '@/components/Badge.vue';
@@ -20,27 +20,80 @@ type Role = {
 
 const props = defineProps<{
     roles: Role[];
-    // key => label, from RolesAndPermissionsSeeder; a permission is "<module>.<action>".
+    // clave => etiqueta; un permiso es "<módulo>.<acción>".
     modules: Record<string, string>;
     actions: Record<string, string>;
+    // Permiso => etiqueta; sin ninguno, el rol solo ve sus leads asignados.
+    leadScopes: Record<string, string>;
+    // "pipelines.{id}" => nombre del pipeline que ese permiso deja ver.
+    pipelines: Record<string, string>;
 }>();
 
 const page = usePage();
-// UI hints only: each route is guarded by the same permission.
+// Solo para la UI: cada ruta revisa el mismo permiso.
 const can = (action: 'create' | 'edit' | 'delete') =>
     page.props.auth.can[`roles.${action}`] ?? false;
 
 /** "Usuarios: Ver, Crear" for each module the role has something in. */
 function summary(permissions: string[]): string[] {
-    return Object.entries(props.modules).flatMap(([module, moduleLabel]) => {
-        const granted = Object.entries(props.actions)
-            .filter(([action]) => permissions.includes(`${module}.${action}`))
-            .map(([, actionLabel]) => actionLabel);
+    return Object.entries(props.modules)
+        .flatMap(([module, moduleLabel]) => {
+            const granted = Object.entries(props.actions)
+                .filter(([action]) =>
+                    permissions.includes(`${module}.${action}`),
+                )
+                .map(([, actionLabel]) => actionLabel);
 
-        return granted.length ? [`${moduleLabel}: ${granted.join(', ')}`] : [];
-    });
+            return granted.length
+                ? [`${moduleLabel}: ${granted.join(', ')}`]
+                : [];
+        })
+        .concat(
+            Object.entries(props.leadScopes)
+                .filter(([name]) => permissions.includes(name))
+                .map(([, scopeLabel]) => scopeLabel),
+        )
+        .concat(pipelineSummary(permissions));
 }
-// Errors from destroy() come back as a shared prop, not on a form.
+
+function pipelineSummary(permissions: string[]): string[] {
+    const names = Object.entries(props.pipelines)
+        .filter(([permission]) => permissions.includes(permission))
+        .map(([, name]) => name);
+
+    return names.length ? [`Pipelines: ${names.join(', ')}`] : [];
+}
+
+const leadScope = computed(
+    () =>
+        Object.keys(props.leadScopes).find((p) =>
+            form.permissions.includes(p),
+        ) ?? '',
+);
+
+const scopeOptions = computed(() => [
+    ['', 'Solo los leads asignados a él'],
+    ...Object.entries(props.leadScopes),
+]);
+
+// Un solo alcance a la vez; cualquiera implica "leads.view".
+function setLeadScope(scope: string): void {
+    const next = form.permissions.filter((p) => !(p in props.leadScopes));
+
+    if (scope) {
+        next.push(scope, 'leads.view');
+    }
+
+    form.permissions = [...new Set(next)];
+}
+
+function togglePermission(name: string, on: boolean): void {
+    form.permissions = on
+        ? [...new Set([...form.permissions, name])]
+        : form.permissions.filter((p) => p !== name);
+}
+
+// Los errores de destroy() llegan como prop compartida.
 const deleteError = computed(
     () => (page.props.errors as Record<string, string>).role,
 );
@@ -65,8 +118,7 @@ function openForm(role: Role | null): void {
     formOpen.value = true;
 }
 
-// Creating, editing or deleting needs "view", so ticking them ticks it and unticking "view" clears the row
-// (the server enforces the first rule too).
+// Crear/editar/borrar requieren "view": marcarlos lo marca y quitar "view" limpia la fila.
 function toggle(module: string, action: string, on: boolean): void {
     const name = `${module}.${action}`;
     let next = form.permissions.filter((p) => p !== name);
@@ -108,8 +160,6 @@ function destroyRole(): void {
 </script>
 
 <template>
-    <Head title="Roles y Permisos" />
-
     <PageHeader
         title="Roles y Permisos"
         description="Cada rol agrupa lo que pueden hacer las personas que lo tienen."
@@ -294,6 +344,65 @@ function destroyRole(): void {
                         </tbody>
                     </table>
                 </div>
+                <fieldset
+                    class="mt-2 grid gap-1.5"
+                    :disabled="!form.permissions.includes('leads.view')"
+                >
+                    <legend class="mb-1 text-[13px] font-medium">
+                        ¿Qué leads puede ver?
+                    </legend>
+                    <label
+                        v-for="[scope, scopeLabel] in scopeOptions"
+                        :key="scope"
+                        class="flex cursor-pointer items-center gap-2 text-sm has-[:disabled]:cursor-not-allowed has-[:disabled]:text-ink-soft"
+                    >
+                        <input
+                            type="radio"
+                            name="lead-scope"
+                            :value="scope"
+                            :checked="leadScope === scope"
+                            class="size-4 accent-primary-500"
+                            @change="setLeadScope(scope)"
+                        />
+                        {{ scopeLabel }}
+                    </label>
+                </fieldset>
+                <fieldset
+                    v-if="Object.keys(pipelines).length"
+                    class="mt-2 grid gap-1.5"
+                    :disabled="
+                        !form.permissions.includes('leads.view') ||
+                        leadScope === 'leads.view_all'
+                    "
+                >
+                    <legend class="mb-1 text-[13px] font-medium">
+                        ¿Qué pipelines puede ver?
+                    </legend>
+                    <p
+                        v-if="leadScope === 'leads.view_all'"
+                        class="text-xs text-ink-soft"
+                    >
+                        Ve todos los pipelines porque puede ver todos los leads.
+                    </p>
+                    <label
+                        v-for="(pipelineName, permission) in pipelines"
+                        :key="permission"
+                        class="flex cursor-pointer items-center gap-2 text-sm has-[:disabled]:cursor-not-allowed has-[:disabled]:text-ink-soft"
+                    >
+                        <input
+                            type="checkbox"
+                            :checked="form.permissions.includes(permission)"
+                            class="size-4 accent-primary-500"
+                            @change="
+                                togglePermission(
+                                    permission,
+                                    ($event.target as HTMLInputElement).checked,
+                                )
+                            "
+                        />
+                        {{ pipelineName }}
+                    </label>
+                </fieldset>
                 <p
                     v-if="form.errors.permissions"
                     class="text-xs font-medium text-error-ink"

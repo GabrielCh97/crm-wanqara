@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Pipeline;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,9 +24,13 @@ class RoleController extends Controller
                     'permissions' => $role->permissions->pluck('name'),
                     'users_count' => $role->users_count,
                 ]),
-            // Permissions live in code (each one guards routes), so the UI assigns them but never invents them.
+            // Los permisos viven en el código; la UI los asigna pero no los crea.
             'modules' => RolesAndPermissionsSeeder::MODULES,
             'actions' => RolesAndPermissionsSeeder::ACTIONS,
+            'leadScopes' => RolesAndPermissionsSeeder::LEAD_SCOPES,
+            // Permiso "pipelines.{id}" => nombre; nacen y mueren con cada pipeline.
+            'pipelines' => Pipeline::orderBy('position')->orderBy('id')->get()
+                ->mapWithKeys(fn (Pipeline $p) => [$p->permission() => $p->name]),
         ]);
     }
 
@@ -59,7 +64,7 @@ class RoleController extends Controller
         $this->ensureNotAdmin($role);
 
         if ($role->users()->exists()) {
-            return back()->withErrors(['role' => 'Este rol tiene usuarios asignados. CÃ¡mbialos de rol antes de eliminarlo.']);
+            return back()->withErrors(['role' => 'Este rol tiene usuarios asignados. Cámbialos de rol antes de eliminarlo.']);
         }
 
         $role->delete();
@@ -81,19 +86,24 @@ class RoleController extends Controller
         return [
             'name' => ['required', 'string', 'max:50', 'not_in:admin', Rule::unique('roles', 'name')->ignore($ignore)],
             'permissions' => ['array'],
-            'permissions.*' => [Rule::in(RolesAndPermissionsSeeder::permissions())],
+            'permissions.*' => [Rule::in([
+                ...RolesAndPermissionsSeeder::permissions(),
+                ...Pipeline::all()->map(fn (Pipeline $p) => $p->permission()),
+            ])],
         ];
     }
 
     /**
-     * Creating, editing or deleting in a module is useless without seeing it, so those imply "view".
+     * Crear, editar o borrar implica "view" en el módulo.
      *
      * @param  list<string>  $permissions
      * @return list<string>
      */
     private function withView(array $permissions): array
     {
-        $views = collect($permissions)->map(fn (string $p) => strtok($p, '.').'.view');
+        $views = collect($permissions)
+            ->filter(fn (string $p) => isset(RolesAndPermissionsSeeder::MODULES[strtok($p, '.')]))
+            ->map(fn (string $p) => strtok($p, '.').'.view');
 
         return $views->merge($permissions)->unique()->values()->all();
     }

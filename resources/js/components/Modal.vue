@@ -2,7 +2,7 @@
 import { X } from '@lucide/vue';
 import { useTemplateRef, watch } from 'vue';
 
-// Native <dialog>: focus moves in, Tab stays inside, Esc closes and focus returns to the opener.
+// <dialog> nativo: atrapa el foco, Esc cierra y el foco vuelve al botón.
 defineProps<{ title: string; description?: string }>();
 const open = defineModel<boolean>('open', { default: false });
 const dialog = useTemplateRef('dialog');

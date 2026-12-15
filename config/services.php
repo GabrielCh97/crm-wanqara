@@ -33,6 +33,10 @@ return [
         'app_secret' => env('META_APP_SECRET'),
     ],
 
+    'tiktok' => [
+        'app_secret' => env('TIKTOK_CLIENT_SECRET'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

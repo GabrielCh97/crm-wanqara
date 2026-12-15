@@ -8,7 +8,7 @@ const year = new Date().getFullYear();
 
 <template>
     <div class="flex min-h-svh bg-white">
-        <!-- DS: auth is photography (left half, hidden < 1024px). Blue brand gradient shows until the photo is added. -->
+        <!-- Mitad con foto (oculta < 1024px); degradado de marca hasta tener la foto. -->
         <div
             class="relative hidden flex-1 bg-cover bg-center lg:block"
             style="

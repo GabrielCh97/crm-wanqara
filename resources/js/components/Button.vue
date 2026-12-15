@@ -3,7 +3,7 @@ import type { InertiaLinkProps } from '@inertiajs/vue3';
 import { Link } from '@inertiajs/vue3';
 import { LoaderCircle } from '@lucide/vue';
 
-// DS action hierarchy: one solid primary per group; secondary = blue subtone; text = tertiary.
+// Un solo botón primario por grupo; secondary = subtono azul; text = terciario.
 const props = withDefaults(
     defineProps<{
         variant?:

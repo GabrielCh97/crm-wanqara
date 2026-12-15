@@ -3,11 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
- * @property string $type whatsapp | messenger | instagram
- * @property string $external_id phone_number_id | page_id | instagram account id
+ * @property string $type whatsapp | messenger | instagram | tiktok
+ * @property string $external_id
  * @property string|null $name
  * @property string|null $display_name
  * @property string|null $phone_number
@@ -15,13 +16,18 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $facebook_page_id
  * @property string|null $access_token
  * @property bool $webhook_verified
+ * @property int|null $pipeline_id
  */
-class MetaChannel extends Model
+class Channel extends Model
 {
     protected $guarded = [];
 
-    /** Never serialize the token to the browser. */
     protected $hidden = ['access_token'];
+
+    public function pipeline(): BelongsTo
+    {
+        return $this->belongsTo(Pipeline::class);
+    }
 
     protected function casts(): array
     {

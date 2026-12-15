@@ -3,16 +3,20 @@ import { Link, usePage } from '@inertiajs/vue3';
 import type { LucideIcon } from '@lucide/vue';
 import {
     AlertTriangle,
-    Camera,
     Inbox,
-    MessageCircle,
     MessagesSquare,
     ShieldCheck,
     UserRound,
     UsersRound,
 } from '@lucide/vue';
 import { useNow } from '@vueuse/core';
+import type { Component } from 'vue';
 import { computed } from 'vue';
+import {
+    InstagramIcon,
+    MessengerIcon,
+    WhatsAppIcon,
+} from '@/components/BrandIcons';
 import Card from '@/components/Card.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { show as integration } from '@/routes/integrations';
@@ -48,27 +52,27 @@ const date = computed(() =>
     }).format(now.value),
 );
 
-// DS: shortcut tiles are the one place the 6-colour category set appears.
+// Los accesos directos son el único lugar con los 6 colores de categoría.
 const shortcuts = computed(
     () =>
         [
             can.value['whatsapp.view'] && {
                 label: 'WhatsApp',
                 href: integration('whatsapp'),
-                icon: MessageCircle,
+                icon: WhatsAppIcon,
                 tone: 'bg-green-50 text-green-700',
             },
             can.value['messenger.view'] && {
                 label: 'Messenger',
                 href: integration('messenger'),
-                icon: MessagesSquare,
+                icon: MessengerIcon,
                 tone: 'bg-primary-50 text-primary-500',
             },
             can.value['instagram.view'] && {
                 label: 'Instagram',
                 href: integration('instagram'),
-                icon: Camera,
-                tone: 'bg-pink-50 text-pink-600',
+                icon: InstagramIcon,
+                tone: 'bg-purple-50 text-purple-600',
             },
             can.value['users.view'] && {
                 label: 'Usuarios',
@@ -80,18 +84,18 @@ const shortcuts = computed(
                 label: 'Mi Perfil',
                 href: profileEdit(),
                 icon: UserRound,
-                tone: 'bg-purple-50 text-purple-600',
+                tone: 'bg-sky-50 text-sky-700',
             },
             {
                 label: 'Seguridad',
                 href: securityEdit(),
                 icon: ShieldCheck,
-                tone: 'bg-green-50 text-green-700',
+                tone: 'bg-gray-100 text-gray-600',
             },
         ].filter(Boolean) as {
             label: string;
             href: ReturnType<typeof profileEdit>;
-            icon: LucideIcon;
+            icon: Component;
             tone: string;
         }[],
 );

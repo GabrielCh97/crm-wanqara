@@ -31,6 +31,13 @@ class UserManagementTest extends TestCase
         $this->assertModelExists($this->admin);
     }
 
+    public function test_validation_messages_are_in_spanish(): void
+    {
+        $this->actingAs($this->admin)->post(route('users.store'), [
+            'name' => 'Ana', 'email' => 'ana@example.com', 'role' => 'agente',
+        ])->assertSessionHasErrors(['password' => 'El campo contraseña es obligatorio.']);
+    }
+
     public function test_admin_sees_users_and_their_permissions(): void
     {
         $this->actingAs($this->admin)->get(route('users.index'))

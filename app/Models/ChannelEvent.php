@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class MetaEvent extends Model
+class ChannelEvent extends Model
 {
     protected $guarded = [];
 

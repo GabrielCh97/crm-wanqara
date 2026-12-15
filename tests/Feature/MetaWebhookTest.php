@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Jobs\ProcessMetaWebhook;
-use App\Models\MetaChannel;
-use App\Models\MetaEvent;
+use App\Jobs\ProcessWebhook;
+use App\Models\Channel;
+use App\Models\ChannelEvent;
 use App\Models\WebhookEvent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -44,7 +44,7 @@ class MetaWebhookTest extends TestCase
 
     public function test_verification_returns_challenge_and_marks_channels_verified(): void
     {
-        $channel = MetaChannel::create(['type' => 'whatsapp', 'external_id' => '111']);
+        $channel = Channel::create(['type' => 'whatsapp', 'external_id' => '111']);
 
         $this->get('/api/webhooks/meta?hub.mode=subscribe&hub.verify_token=verify-me&hub.challenge=12345')
             ->assertOk()
@@ -78,7 +78,7 @@ class MetaWebhookTest extends TestCase
 
         $this->postSigned($this->whatsappStatus('wamid.1', 'sent'))->assertOk()->assertSee('EVENT_RECEIVED');
 
-        Queue::assertPushedOn('webhooks', ProcessMetaWebhook::class);
+        Queue::assertPushedOn('webhooks', ProcessWebhook::class);
         $this->assertDatabaseHas('webhook_events', ['event_type' => WebhookEvent::INCOMING, 'processed' => false]);
     }
 
@@ -108,23 +108,69 @@ class MetaWebhookTest extends TestCase
 
         $this->assertSame(
             ['comment:c_1', 'comment:ig_c_1', 'comment:ig_c_2', 'message:ig_m_1', 'message:m_1', 'message:wamid.A'],
-            MetaEvent::all()->map(fn ($e) => "$e->kind:$e->external_id")->sort()->values()->all(),
+            ChannelEvent::all()->map(fn ($e) => "$e->kind:$e->external_id")->sort()->values()->all(),
         );
-        $this->assertSame(3, MetaChannel::count());
+        $this->assertSame(3, Channel::count());
         $this->assertSame(0, WebhookEvent::where('event_type', WebhookEvent::INCOMING)->where('processed', false)->count());
+    }
+
+    public function test_postback_and_standalone_referrals_are_stored(): void
+    {
+        $page = ['object' => 'page', 'entry' => [[
+            'id' => '222',
+            'messaging' => [
+                ['sender' => ['id' => 'psid'], 'postback' => ['mid' => 'pb_1', 'title' => 'Empezar', 'referral' => ['source' => 'SHORTLINK', 'type' => 'OPEN_THREAD', 'ref' => 'web']]],
+                ['sender' => ['id' => 'psid'], 'referral' => ['source' => 'ADS', 'type' => 'LEAD_COMPLETE', 'ad_id' => 'ad-lead']],
+                ['sender' => ['id' => 'psid'], 'delivery' => ['mids' => ['m_x']]],
+            ],
+        ]]];
+        $instagram = ['object' => 'instagram', 'entry' => [[
+            'id' => '333',
+            'messaging' => [['sender' => ['id' => 'igsid'], 'referral' => ['source' => 'ADS', 'type' => 'OPEN_THREAD', 'ad_id' => 'ad-ig']]],
+        ]]];
+
+        foreach ([$page, $instagram, $page, $instagram] as $payload) {
+            $this->postSigned($payload)->assertOk();
+        }
+
+        $this->assertSame(
+            [['instagram', 'ad', 'ad-ig', null], ['messenger', 'ad', 'ad-lead', null], ['messenger', 'shortlink', null, 'web']],
+            ChannelEvent::where('kind', 'referral')->orderBy('channel')->orderBy('source')->get()
+                ->map(fn ($e) => [$e->channel, $e->source, $e->ad_id, $e->ref])->all(),
+        );
+        $this->assertSame(3, ChannelEvent::count());
+    }
+
+    public function test_ad_referrals_are_stored_in_their_own_columns(): void
+    {
+        $this->postSigned(['object' => 'whatsapp_business_account', 'entry' => [['changes' => [['value' => [
+            'metadata' => ['phone_number_id' => '111'],
+            'messages' => [['id' => 'wamid.AD', 'from' => '521', 'referral' => ['source_type' => 'ad', 'source_id' => 'ad-wa', 'ctwa_clid' => 'clid']]],
+        ]]]]]])->assertOk();
+        $this->postSigned(['object' => 'page', 'entry' => [[
+            'id' => '222',
+            'messaging' => [['sender' => ['id' => 'psid'], 'message' => ['mid' => 'm_ad', 'referral' => ['source' => 'ADS', 'type' => 'OPEN_THREAD', 'ad_id' => 'ad-fb', 'ref' => 'promo']]]],
+        ]]])->assertOk();
+
+        $rows = ChannelEvent::orderBy('external_id')->get(['external_id', 'source', 'ad_id', 'ref', 'ctwa_clid'])->toArray();
+
+        $this->assertSame([
+            ['external_id' => 'm_ad', 'source' => 'ad', 'ad_id' => 'ad-fb', 'ref' => 'promo', 'ctwa_clid' => null],
+            ['external_id' => 'wamid.AD', 'source' => 'ad', 'ad_id' => 'ad-wa', 'ref' => null, 'ctwa_clid' => 'clid'],
+        ], $rows);
     }
 
     public function test_statuses_only_move_forward_but_failed_always_applies(): void
     {
         $this->postSigned($this->whatsappStatus('wamid.S', 'read'));
         $this->postSigned($this->whatsappStatus('wamid.S', 'delivered'));
-        $this->assertSame('read', MetaEvent::where('external_id', 'wamid.S')->value('status'));
+        $this->assertSame('read', ChannelEvent::where('external_id', 'wamid.S')->value('status'));
 
         $this->postSigned($this->whatsappStatus('wamid.S', 'failed'));
-        $this->assertSame('failed', MetaEvent::where('external_id', 'wamid.S')->value('status'));
+        $this->assertSame('failed', ChannelEvent::where('external_id', 'wamid.S')->value('status'));
 
         $this->postSigned($this->whatsappStatus('wamid.T', 'sent'));
         $this->postSigned($this->whatsappStatus('wamid.T', 'delivered'));
-        $this->assertSame('delivered', MetaEvent::where('external_id', 'wamid.T')->value('status'));
+        $this->assertSame('delivered', ChannelEvent::where('external_id', 'wamid.T')->value('status'));
     }
 }

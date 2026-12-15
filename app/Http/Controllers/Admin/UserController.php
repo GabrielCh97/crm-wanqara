@@ -17,7 +17,7 @@ class UserController extends Controller
     public function index(): Response
     {
         return Inertia::render('users/Index', [
-            // shortcut: no pagination, add it when the team passes ~100 people.
+            // shortcut: sin paginación; agregarla si el equipo pasa de ~100 personas.
             'users' => User::with('roles:id,name')->orderBy('name')->get()
                 ->map(fn (User $u) => [
                     'id' => $u->id,
@@ -38,7 +38,7 @@ class UserController extends Controller
         ]);
 
         $user = User::create($data);
-        // Created by an admin, so the address is vouched for: no verification email loop.
+        // Lo crea un admin, así que el correo se da por verificado.
         $user->forceFill(['email_verified_at' => now()])->save();
         $user->syncRoles([$data['role']]);
 

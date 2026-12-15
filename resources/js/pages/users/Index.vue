@@ -24,11 +24,11 @@ type Row = {
 const props = defineProps<{ users: Row[]; roles: string[] }>();
 const page = usePage();
 const me = page.props.auth.user.id;
-// UI hints only: each route is guarded by the same permission.
+// Solo para la UI: cada ruta revisa el mismo permiso.
 const can = (action: 'create' | 'edit' | 'delete') =>
     page.props.auth.can[`users.${action}`] ?? false;
 
-// Roles can be renamed or deleted in "Roles y Permisos", so default to whatever non-admin role exists.
+// Los roles pueden cambiar; por defecto, el primer rol que no sea admin.
 const defaultRole = props.roles.find((r) => r !== 'admin') ?? '';
 const form = useForm({ name: '', email: '', role: defaultRole, password: '' });
 const editing = ref<Row | null>(null);

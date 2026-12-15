@@ -42,7 +42,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
                 'roles' => fn () => $request->user()?->getRoleNames() ?? [],
-                // UI hints only: every route is still guarded by the permission middleware.
+                // Solo para la UI: las rutas siguen protegidas por el middleware.
                 'can' => fn () => collect(RolesAndPermissionsSeeder::permissions())
                     ->mapWithKeys(fn (string $permission) => [$permission => (bool) $request->user()?->can($permission)]),
             ],

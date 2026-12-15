@@ -4,9 +4,9 @@ import Badge from '@/components/Badge.vue';
 import Field from '@/components/Field.vue';
 import { inputClass } from '@/lib/ui';
 
-export type ChannelType = 'whatsapp' | 'messenger' | 'instagram';
+export type ChannelType = 'whatsapp' | 'messenger' | 'instagram' | 'tiktok';
 
-export type MetaChannel = {
+export type Channel = {
     id: number;
     type: ChannelType;
     external_id: string;
@@ -21,11 +21,11 @@ export type MetaChannel = {
 
 const props = defineProps<{
     type: ChannelType;
-    channel?: MetaChannel;
+    channel?: Channel;
     errors: Record<string, string | undefined>;
 }>();
 
-// Unique ids per form instance so labels stay linked to the right input.
+// Ids únicos por formulario para que cada label apunte a su campo.
 const prefix = computed(() => `ch-${props.channel?.id ?? 'new'}`);
 
 const text = computed(
@@ -47,6 +47,12 @@ const text = computed(
                 name: 'Mi cuenta de Instagram',
                 externalLabel: 'Instagram Account ID',
                 externalPlaceholder: 'ID de la cuenta profesional de Instagram',
+                tokenLabel: 'Access Token',
+            },
+            tiktok: {
+                name: 'Mi cuenta de TikTok',
+                externalLabel: 'Business ID (TikTok)',
+                externalPlaceholder: 'ID de la cuenta Business de TikTok',
                 tokenLabel: 'Access Token',
             },
         })[props.type],

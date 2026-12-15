@@ -1,27 +1,32 @@
 <script setup lang="ts">
 import type { InertiaLinkProps } from '@inertiajs/vue3';
 import { Link, router, usePage } from '@inertiajs/vue3';
-import type { LucideIcon } from '@lucide/vue';
 import {
-    Camera,
     ChevronDown,
     KeyRound,
     LayoutGrid,
     LogOut,
     Menu,
-    MessageCircle,
-    MessagesSquare,
     ShieldCheck,
+    SquareKanban,
     UserRound,
     UsersRound,
     X,
 } from '@lucide/vue';
 import { onClickOutside } from '@vueuse/core';
+import type { Component } from 'vue';
 import { computed, ref, useTemplateRef } from 'vue';
 import { Toaster } from 'vue-sonner';
+import {
+    InstagramIcon,
+    MessengerIcon,
+    TikTokIcon,
+    WhatsAppIcon,
+} from '@/components/BrandIcons';
 import { initials, roleLabels } from '@/lib/ui';
 import { dashboard, logout } from '@/routes';
 import { show as integration } from '@/routes/integrations';
+import { index as pipelinesIndex } from '@/routes/pipelines';
 import { edit as profileEdit } from '@/routes/profile';
 import { index as rolesIndex } from '@/routes/roles';
 import { edit as securityEdit } from '@/routes/security';
@@ -31,7 +36,7 @@ import type { Permission } from '@/types';
 type NavItem = {
     label: string;
     href: NonNullable<InertiaLinkProps['href']>;
-    icon: LucideIcon;
+    icon: Component;
     can?: Permission;
 };
 
@@ -47,25 +52,42 @@ const sections: { header: string; items: NavItem[] }[] = [
         items: [{ label: 'Inicio', href: dashboard(), icon: LayoutGrid }],
     },
     {
+        header: 'Ventas',
+        items: [
+            {
+                label: 'Pipelines',
+                href: pipelinesIndex(),
+                icon: SquareKanban,
+                can: 'leads.view',
+            },
+        ],
+    },
+    {
         header: 'Integraciones',
         items: [
             {
                 label: 'WhatsApp',
                 href: integration('whatsapp'),
-                icon: MessageCircle,
+                icon: WhatsAppIcon,
                 can: 'whatsapp.view',
             },
             {
                 label: 'Messenger',
                 href: integration('messenger'),
-                icon: MessagesSquare,
+                icon: MessengerIcon,
                 can: 'messenger.view',
             },
             {
                 label: 'Instagram',
                 href: integration('instagram'),
-                icon: Camera,
+                icon: InstagramIcon,
                 can: 'instagram.view',
+            },
+            {
+                label: 'TikTok',
+                href: integration('tiktok'),
+                icon: TikTokIcon,
+                can: 'tiktok.view',
             },
         ],
     },
@@ -95,7 +117,7 @@ const sections: { header: string; items: NavItem[] }[] = [
     },
 ];
 
-// Hide what the user cannot open (the server still enforces it) and sections left empty.
+// Oculta lo que el usuario no puede abrir y las secciones vacías.
 const visibleSections = computed(() =>
     sections
         .map((s) => ({
@@ -160,7 +182,7 @@ onClickOutside(menu, () => (menuOpen.value = false));
         <nav class="flex-1 overflow-y-auto px-3 pb-6">
             <div v-for="section in visibleSections" :key="section.header">
                 <p
-                    class="px-3 pt-4 pb-1.5 text-[11px] font-bold tracking-wider text-ink-soft uppercase"
+                    class="px-3 pt-4 pb-1.5 text-[11px] font-bold text-ink-soft uppercase"
                 >
                     {{ section.header }}
                 </p>

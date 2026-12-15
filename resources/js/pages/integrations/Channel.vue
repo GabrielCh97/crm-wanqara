@@ -1,18 +1,15 @@
 <script setup lang="ts">
-import { Form, Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { Form, router, useForm, usePage } from '@inertiajs/vue3';
 import { Copy, Pencil, Plus, RefreshCw, Trash2, Wand2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
-import MetaIntegrationController from '@/actions/App/Http/Controllers/Integrations/MetaIntegrationController';
+import IntegrationController from '@/actions/App/Http/Controllers/Integrations/IntegrationController';
 import Badge from '@/components/Badge.vue';
 import Button from '@/components/Button.vue';
 import Card from '@/components/Card.vue';
+import ChannelFields from '@/components/ChannelFields.vue';
+import type { Channel, ChannelType } from '@/components/ChannelFields.vue';
 import Field from '@/components/Field.vue';
-import MetaChannelFields from '@/components/MetaChannelFields.vue';
-import type {
-    ChannelType,
-    MetaChannel,
-} from '@/components/MetaChannelFields.vue';
 import Modal from '@/components/Modal.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { channelLabels, inputClass } from '@/lib/ui';
@@ -30,10 +27,12 @@ type WebhookEvent = {
 
 const props = defineProps<{
     type: ChannelType;
+    provider: { key: string; label: string; channels: ChannelType[] };
     callbackUrl: string;
+    // null: el proveedor no usa verify token (TikTok).
     verifyToken: string | null;
     appSecretSource: 'database' | 'env' | null;
-    channels: MetaChannel[];
+    channels: Channel[];
     events: WebhookEvent[];
 }>();
 
@@ -48,30 +47,40 @@ const copyText = {
         description: 'Tus páginas de Facebook.',
         list: 'Páginas',
         item: 'Página',
-        where: 'En Meta: Messenger → Configuración de la API → Webhooks. Suscribe «messages» y «feed».',
+        where: 'En Meta: Messenger → Configuración de la API → Webhooks. Suscribe «messages», «messaging_postbacks», «messaging_referrals» y «feed».',
     },
     instagram: {
         description: 'Tus cuentas profesionales de Instagram.',
         list: 'Cuentas',
         item: 'Cuenta',
-        where: 'En Meta: Instagram → Configuración de la API → Webhooks. Suscribe «messages» y «comments».',
+        where: 'En Meta: Instagram → Configuración de la API → Webhooks. Suscribe «messages», «messaging_postbacks», «messaging_referral» y «comments».',
+    },
+    tiktok: {
+        description: 'Tus cuentas Business de TikTok.',
+        list: 'Cuentas',
+        item: 'Cuenta',
+        where: 'En TikTok for Business: registra esta URL como webhook de Business Messaging (evento DIRECT_MESSAGE).',
     },
 } as const;
 
 const text = computed(() => copyText[props.type]);
 
-// UI hints only: the controller checks the same "<type>.<action>" permission.
+const sharedWith = computed(() =>
+    props.provider.channels.map((c) => channelLabels[c]).join(', '),
+);
+
+// Solo para la interfaz: el controlador revisa el mismo permiso.
 const page = usePage();
 const can = (action: 'create' | 'edit' | 'delete') =>
     page.props.auth.can[`${props.type}.${action}`] ?? false;
 const title = computed(() => channelLabels[props.type]);
 
 const eventLabels: Record<string, string> = {
-    meta_webhook_verification: 'Verificación OK',
-    meta_webhook_verification_failed: 'Verificación fallida',
-    meta_webhook_incoming: 'Evento recibido',
-    meta_webhook_bad_signature: 'Firma inválida',
-    meta_webhook_processing_error: 'Error al procesar',
+    webhook_verification: 'Verificación OK',
+    webhook_verification_failed: 'Verificación fallida',
+    webhook_incoming: 'Evento recibido',
+    webhook_bad_signature: 'Firma inválida',
+    webhook_processing_error: 'Error al procesar',
 };
 
 const token = ref(props.verifyToken ?? '');
@@ -85,7 +94,7 @@ function generateToken(): void {
 
 async function copy(value: string): Promise<void> {
     try {
-        // navigator.clipboard only exists on HTTPS/localhost; Laragon's *.test sites are plain HTTP.
+        // navigator.clipboard solo existe en HTTPS/localhost; Laragon (*.test) usa HTTP.
         if (navigator.clipboard) {
             await navigator.clipboard.writeText(value);
         } else {
@@ -103,27 +112,27 @@ async function copy(value: string): Promise<void> {
     }
 }
 
-// null = adding a new one.
-const editing = ref<MetaChannel | null>(null);
+// null = agregando uno nuevo.
+const editing = ref<Channel | null>(null);
 const formOpen = ref(false);
 
-function openForm(channel: MetaChannel | null): void {
+function openForm(channel: Channel | null): void {
     editing.value = channel;
     formOpen.value = true;
 }
 
-const deleting = ref<MetaChannel | null>(null);
+const deleting = ref<Channel | null>(null);
 const deleteOpen = ref(false);
 const deleteForm = useForm({});
 
-function askDelete(channel: MetaChannel): void {
+function askDelete(channel: Channel): void {
     deleting.value = channel;
     deleteOpen.value = true;
 }
 
 function deleteChannel(): void {
     deleteForm.submit(
-        MetaIntegrationController.destroyChannel(deleting.value!.id),
+        IntegrationController.destroyChannel(deleting.value!.id),
         {
             preserveScroll: true,
             onSuccess: () => (deleteOpen.value = false),
@@ -141,17 +150,19 @@ function reload(): void {
 </script>
 
 <template>
-    <Head :title="title" />
-
     <PageHeader :title="title" :description="text.description" />
 
     <div class="grid gap-5">
         <Card
-            title="Conexión con Meta"
-            description="Es la misma para WhatsApp, Messenger e Instagram."
+            :title="`Conexión con ${provider.label}`"
+            :description="
+                provider.channels.length > 1
+                    ? `Es la misma para ${sharedWith}.`
+                    : undefined
+            "
         >
             <Form
-                v-bind="MetaIntegrationController.update.form(type)"
+                v-bind="IntegrationController.update.form(type)"
                 class="grid gap-4"
                 v-slot="{ errors, processing }"
                 :options="{ preserveScroll: true }"
@@ -184,6 +195,7 @@ function reload(): void {
                     class="grid gap-4 md:grid-cols-2"
                 >
                     <Field
+                        v-if="verifyToken !== null"
                         id="verify_token"
                         label="Verify Token"
                         required
@@ -228,7 +240,11 @@ function reload(): void {
 
                     <Field
                         id="app_secret"
-                        label="App Secret"
+                        :label="
+                            provider.key === 'tiktok'
+                                ? 'Client Secret'
+                                : 'App Secret'
+                        "
                         :error="errors.app_secret"
                     >
                         <template #aside>
@@ -269,7 +285,7 @@ function reload(): void {
                         v-if="!callbackUrl.startsWith('https://')"
                         class="font-medium text-warning-ink"
                     >
-                        Meta solo acepta HTTPS.</span
+                        {{ provider.label }} solo acepta HTTPS.</span
                     >
                 </p>
 
@@ -281,7 +297,11 @@ function reload(): void {
 
         <Card :title="text.list">
             <template v-if="can('create')" #actions>
-                <Button type="button" @click="openForm(null)">
+                <Button
+                    type="button"
+                    variant="secondary"
+                    @click="openForm(null)"
+                >
                     <Plus aria-hidden="true" /> Agregar {{ text.item }}
                 </Button>
             </template>
@@ -372,7 +392,7 @@ function reload(): void {
                 v-if="events.length === 0"
                 class="rounded-md border border-dashed px-4 py-8 text-center text-ink-soft"
             >
-                Aún no ha llegado nada de Meta.
+                Aún no ha llegado nada de {{ provider.label }}.
             </p>
 
             <ul v-else class="divide-y">
@@ -421,8 +441,8 @@ function reload(): void {
         <Form
             v-bind="
                 editing
-                    ? MetaIntegrationController.updateChannel.form(editing.id)
-                    : MetaIntegrationController.storeChannel.form()
+                    ? IntegrationController.updateChannel.form(editing.id)
+                    : IntegrationController.storeChannel.form()
             "
             :options="{ preserveScroll: true }"
             class="grid gap-4"
@@ -430,7 +450,7 @@ function reload(): void {
             @success="formOpen = false"
         >
             <input v-if="!editing" type="hidden" name="type" :value="type" />
-            <MetaChannelFields
+            <ChannelFields
                 :type="type"
                 :channel="editing ?? undefined"
                 :errors="errors"

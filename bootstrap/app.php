@@ -17,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // shortcut: trusts any proxy (app sits behind one); list the real proxy IPs if the app is ever reachable directly.
+        // shortcut: confía en cualquier proxy; listar sus IPs si la app queda expuesta directo.
         $middleware->trustProxies(at: '*');
 
         $middleware->encryptCookies(except: ['sidebar_state']);

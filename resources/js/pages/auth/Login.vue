@@ -79,22 +79,16 @@ defineProps<{ status?: string; canResetPassword: boolean }>();
                 </Link>
             </template>
             <template #default="f">
-                <div class="relative">
-                    <Lock
-                        class="pointer-events-none absolute top-1/2 left-3 z-10 size-[18px] -translate-y-1/2 text-ink-muted"
-                        aria-hidden="true"
-                    />
-                    <PasswordInput
-                        :id="f.id"
-                        name="password"
-                        required
-                        autocomplete="current-password"
-                        placeholder="Ingresa tu contraseña"
-                        :aria-invalid="f.invalid"
-                        :aria-describedby="f.describedBy"
-                        class="pl-10"
-                    />
-                </div>
+                <PasswordInput
+                    :id="f.id"
+                    :icon="Lock"
+                    name="password"
+                    required
+                    autocomplete="current-password"
+                    placeholder="Ingresa tu contraseña"
+                    :aria-invalid="f.invalid"
+                    :aria-describedby="f.describedBy"
+                />
             </template>
         </Field>
 

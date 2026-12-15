@@ -3,7 +3,7 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
-/* Wanqara Design System tokens (project/tokens.css). Light theme only, as the DS ships today. */
+/* Tokens de Wanqara Design System; solo tema claro. */
 @theme {
     --font-sans: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;
 
@@ -20,9 +20,9 @@
     --color-primary-gradient: #011862;
 
     --color-ink: #2a3547; /* --text-primary */
-    /* --text-secondary #7c8fac is 3.3:1 on white: icons, placeholders and 18px+ text only. */
+    /* #7c8fac da 3.3:1 sobre blanco: solo iconos, placeholders y texto 18px+. */
     --color-ink-muted: #7c8fac;
-    /* Darker step for small secondary text so it reaches 4.5:1 (not in the DS yet). */
+    /* Tono más oscuro para texto secundario pequeño (4.5:1). */
     --color-ink-soft: #5a6a85;
 
     --color-surface-muted: #f2f6fa;
@@ -42,11 +42,11 @@
     --color-light-success: #e6fffa;
     --color-light-warning: #fef5e5;
     --color-light-error: #fdede8;
-    /* Semantic fills above fail 4.5:1 as text; these are the text-safe pairs. */
+    /* Los colores de arriba no llegan a 4.5:1 como texto; estos sí. */
     --color-error-ink: #b91c1c; /* --red-700 */
     --color-success-ink: #15803d; /* --green-700 */
     --color-warning-ink: #9a5b00;
-    --color-danger: #dc2626; /* --red-600, destructive fills */
+    --color-danger: #dc2626; /* --red-600, acciones destructivas */
 
     --radius-sm: 3.5px;
     --radius-md: 7px; /* --radius: buttons, fields, cards */

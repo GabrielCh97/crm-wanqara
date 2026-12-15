@@ -10,13 +10,22 @@ use Spatie\Permission\PermissionRegistrar;
 
 class RolesAndPermissionsSeeder extends Seeder
 {
-    /** One module per menu entry. Add new ones here and re-run the seeder. */
+    /** Un módulo por entrada del menú. Al agregar uno, volver a ejecutar el seeder. */
     public const MODULES = [
         'whatsapp' => 'WhatsApp',
         'messenger' => 'Messenger',
         'instagram' => 'Instagram',
+        'tiktok' => 'TikTok',
+        'leads' => 'Leads',
+        'pipeline_settings' => 'Configuración de pipelines',
         'users' => 'Usuarios',
         'roles' => 'Roles y Permisos',
+    ];
+
+    /** Alcance de "leads.view": sin ninguno, solo los leads asignados al usuario. Gana el más amplio. */
+    public const LEAD_SCOPES = [
+        'leads.view_pipeline' => 'Todos los leads de sus pipelines',
+        'leads.view_all' => 'Todos los leads de todos los pipelines',
     ];
 
     public const ACTIONS = [
@@ -38,12 +47,13 @@ class RolesAndPermissionsSeeder extends Seeder
         'integrations.manage' => ['whatsapp', 'messenger', 'instagram'],
     ];
 
-    /** @return list<string> e.g. "users.view", "whatsapp.delete" */
+    /** @return list<string> e.g. "users.view", "whatsapp.delete"; sin módulos incluye también LEAD_SCOPES. */
     public static function permissions(array $modules = []): array
     {
         return collect($modules ?: array_keys(self::MODULES))
             ->crossJoin(array_keys(self::ACTIONS))
             ->map(fn (array $pair) => implode('.', $pair))
+            ->merge($modules ? [] : array_keys(self::LEAD_SCOPES))
             ->all();
     }
 
@@ -58,7 +68,7 @@ class RolesAndPermissionsSeeder extends Seeder
         foreach (self::ROLES as $name => $permissions) {
             $role = Role::findOrCreate($name);
 
-            // Only on creation: afterwards permissions are edited in "Roles y Permisos" and re-seeding must not wipe them.
+            // Solo al crear: luego se editan en "Roles y Permisos" y re-sembrar no los borra.
             if ($role->wasRecentlyCreated) {
                 $role->syncPermissions($permissions);
             }
@@ -66,7 +76,7 @@ class RolesAndPermissionsSeeder extends Seeder
 
         $this->migrateLegacyPermissions();
 
-        // Existing installs: make sure someone can still reach the admin screens.
+        // Instalaciones existentes: que alguien siga entrando a administración.
         if (User::role('admin')->doesntExist()) {
             User::orderBy('id')->first()?->assignRole('admin');
         }
